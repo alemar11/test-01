@@ -1,8 +1,7 @@
 # Project Context
 
-`test-01` is a minimal Node.js/Express demo API used to exercise repository,
-delivery, and verification skills. Its runtime contract is intentionally
-small, deterministic, and read-only.
+`test-01` is a minimal Node.js/Express demo API. For what the project is for and
+what it refuses, see [`VISION.md`](VISION.md).
 
 ## Vocabulary and boundaries
 

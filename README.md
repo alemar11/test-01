@@ -5,8 +5,9 @@ skills. It serves deterministic, static fixtures through a read-only Express
 API. Its Python client and CLI live in
 [`test-02`](https://github.com/alemar11/test-02).
 
-There is intentionally no database, persistence, or write operation: the API
-currently exposes GET endpoints only.
+The API currently exposes GET endpoints only, with no database or write
+operation. See [`VISION.md`](VISION.md) for what the project welcomes and
+refuses.
 
 ## Development
 
