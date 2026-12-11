@@ -26,6 +26,9 @@ what it refuses, see [`VISION.md`](VISION.md).
   fixture-read boundary.
 - `src/item-ids.js` owns `listIds(items)`, which returns a new array of item
   IDs in input order, without deduplication or sorting.
+- `src/truncate-words.js` owns `truncateWords(text, maxWords)`, which keeps the
+  first `maxWords` whitespace-separated words joined by one space and returns
+  `''` when `maxWords` is 0 or less.
 - `src/item-labels.js` owns `countLabels(items)`, the single prototype-free
   label-to-item-count map that item facets and the item-label read reuse.
 - `src/item-categories.js` owns `countByCategory(items)`, the single
