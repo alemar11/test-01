@@ -28,6 +28,8 @@ what it refuses, see [`VISION.md`](VISION.md).
   IDs in input order, without deduplication or sorting.
 - `src/item-labels.js` owns `countLabels(items)`, the single prototype-free
   label-to-item-count map that item facets and the item-label read reuse.
+- `src/count-characters.js` owns `countCharacters(text)`, which returns the number
+  of Unicode code points in a string.
 - `src/item-categories.js` owns `countByCategory(items)`, the single
   prototype-free category-to-item-count map that item summary and item facets
   reuse.
