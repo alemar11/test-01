@@ -593,3 +593,4 @@ database, persistence, write path, expiration policy, or external cache, and
 do not cover endpoints beyond the eight GET surfaces listed above.
 
 Run the backend tests with `npm test`.
+Harness note 1333.
