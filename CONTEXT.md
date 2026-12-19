@@ -26,11 +26,9 @@ what it refuses, see [`VISION.md`](VISION.md).
   fixture-read boundary.
 - `src/item-ids.js` owns `listIds(items)`, which returns a new array of item
   IDs in input order, without deduplication or sorting.
-- `src/item-labels.js` owns `countLabels(items)`, the single prototype-free
-  label-to-item-count map that item facets and the item-label read reuse.
-- `src/item-categories.js` owns `countByCategory(items)`, the single
-  prototype-free category-to-item-count map that item summary and item facets
-  reuse.
+- `src/item-counts.js` owns `countBy(items, field)`, which returns a new
+  prototype-free map of counts in first-seen order. It counts each scalar
+  value or each element of an array field.
 - `src/item-vocabulary.js` derives unique, ordinal-sorted status, category, and
   flattened label values from a repository result without introducing another
   fixture-read boundary.
@@ -53,7 +51,7 @@ what it refuses, see [`VISION.md`](VISION.md).
   normalized filters for the complete repository-filtered set. It shares the
   summary filters and validation rules, supports deterministic cache
   validators, and does not accept sorting or pagination.
-- `GET /api/items/labels` reports the `countLabels` map as `data` and
+- `GET /api/items/labels` reports label counts as `data` and
   normalized filters for the complete repository-filtered set. It shares the
   summary filters and validation rules, supports deterministic cache
   validators, and does not accept sorting or pagination.

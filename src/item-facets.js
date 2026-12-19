@@ -1,11 +1,10 @@
-const { countByCategory } = require("./item-categories");
-const { countLabels } = require("./item-labels");
+const { countBy } = require("./item-counts");
 
 function facetItems(items) {
   return {
     total: items.length,
-    byLabel: countLabels(items),
-    byCategory: countByCategory(items),
+    byLabel: countBy(items, "labels"),
+    byCategory: countBy(items, "category"),
   };
 }
 
