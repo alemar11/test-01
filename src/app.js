@@ -4,7 +4,7 @@ const { name, version } = require("../package.json");
 const capabilityManifest = require("./capabilities");
 const { sendValidatedJson } = require("./http-cache");
 const { facetItems } = require("./item-facets");
-const { countLabels } = require("./item-labels");
+const { countBy } = require("./item-counts");
 const { summarizeItems } = require("./item-summary");
 const { vocabularyItems } = require("./item-vocabulary");
 const { findItemById, listItems } = require("./items-repository");
@@ -276,7 +276,7 @@ app.get("/api/items/labels", (request, response) => {
   const normalizedFilters = normalizeItemFilters(filters);
 
   sendValidatedJson(request, response, {
-    data: countLabels(listItems(normalizedFilters)),
+    data: countBy(listItems(normalizedFilters), "labels"),
     filters: normalizedFilters,
   });
 });

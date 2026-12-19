@@ -1,11 +1,10 @@
-const { countByCategory } = require("./item-categories");
-const { countByStatus } = require("./item-status");
+const { countBy } = require("./item-counts");
 
 function summarizeItems(items) {
   return {
     total: items.length,
-    byStatus: countByStatus(items),
-    byCategory: countByCategory(items),
+    byStatus: countBy(items, "status"),
+    byCategory: countBy(items, "category"),
   };
 }
 
