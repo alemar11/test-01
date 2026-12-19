@@ -220,7 +220,6 @@ app.get("/api/items/summary", (request, response) => {
     insights: {
       total: allItems.length,
       matching: matchingItems.length,
-      byStatus: summary.byStatus,
       filters: normalizedFilters,
     },
   });

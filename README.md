@@ -484,8 +484,7 @@ category, and label matches remain exact, while `q` is trimmed, lowercased in
 response metadata, and matched case-insensitively against item names.
 
 The `data` object describes the complete matching set. `insights` adds the
-total fixture count, matching count, matching status breakdown, and normalized
-filter metadata. For example,
+total fixture count, matching count, and normalized filter metadata. For example,
 `GET /api/items/summary?label=support&status=active&q=second` returns:
 
 ```json
@@ -502,9 +501,6 @@ filter metadata. For example,
   "insights": {
     "total": 2,
     "matching": 1,
-    "byStatus": {
-      "active": 1
-    },
     "filters": {
       "status": "active",
       "category": null,
