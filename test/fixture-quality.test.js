@@ -6,6 +6,7 @@ const { items } = require("../src/data");
 const {
   createFixtureQualityReport,
 } = require("../src/fixture-quality");
+const { ITEM_PRIORITIES } = require("../src/item-priority");
 const {
   runFixtureQualityReport,
 } = require("../scripts/fixture-quality-report");
@@ -50,6 +51,7 @@ test("all duplicate IDs and malformed scalar fields are reported in stable order
       name: "",
       status: "Active",
       category: "core_service",
+      priority: "normal",
       labels: validLabels,
     },
     {
@@ -57,6 +59,7 @@ test("all duplicate IDs and malformed scalar fields are reported in stable order
       name: " Valid",
       status: "",
       category: "valid-category",
+      priority: "normal",
       labels: validLabels,
     },
     {
@@ -64,6 +67,7 @@ test("all duplicate IDs and malformed scalar fields are reported in stable order
       name: "Valid",
       status: "active",
       category: "",
+      priority: "normal",
       labels: validLabels,
     },
     {
@@ -71,6 +75,7 @@ test("all duplicate IDs and malformed scalar fields are reported in stable order
       name: 42,
       status: null,
       category: "UPPER",
+      priority: "normal",
       labels: validLabels,
     },
     {
@@ -78,6 +83,7 @@ test("all duplicate IDs and malformed scalar fields are reported in stable order
       name: "Valid",
       status: "active",
       category: "valid",
+      priority: "normal",
       labels: validLabels,
     },
     null,
@@ -111,6 +117,7 @@ test("all duplicate IDs and malformed scalar fields are reported in stable order
       { code: "invalid_name", field: "name", index: 5 },
       { code: "invalid_status", field: "status", index: 5 },
       { code: "invalid_category", field: "category", index: 5 },
+      { code: "invalid_priority", field: "priority", index: 5 },
       { code: "invalid_labels", field: "labels", index: 5 },
     ],
   };
@@ -127,6 +134,7 @@ test("sparse fixture slots produce deterministic required-field violations", () 
       { code: "invalid_name", field: "name", index: 0 },
       { code: "invalid_status", field: "status", index: 0 },
       { code: "invalid_category", field: "category", index: 0 },
+      { code: "invalid_priority", field: "priority", index: 0 },
       { code: "invalid_labels", field: "labels", index: 0 },
     ],
   });
@@ -137,6 +145,7 @@ test("missing, null, numeric, and empty IDs are invalid in stable order", () => 
     name: "Valid",
     status: "active",
     category: "valid-category",
+    priority: "normal",
     labels: ["valid-label"],
   };
   const fixtures = [
@@ -157,12 +166,61 @@ test("missing, null, numeric, and empty IDs are invalid in stable order", () => 
   });
 });
 
+test("item priorities are a frozen list from low to high", () => {
+  assert.deepEqual(ITEM_PRIORITIES, ["low", "normal", "high"]);
+  assert.ok(Object.isFrozen(ITEM_PRIORITIES));
+});
+
+test("missing, unknown, and non-string priorities are invalid", () => {
+  const validFields = {
+    name: "Valid",
+    status: "active",
+    category: "valid-category",
+    labels: ["valid-label"],
+  };
+  const reportFor = (priorityFields) =>
+    createFixtureQualityReport(
+      priorityFields.map((fields, index) => ({
+        id: `item-${index}`,
+        ...validFields,
+        ...fields,
+      })),
+    );
+  const invalid = [
+    {},
+    { priority: "urgent" },
+    { priority: "HIGH" },
+    { priority: "" },
+    { priority: null },
+    { priority: 1 },
+    { priority: ["high"] },
+  ];
+
+  assert.deepEqual(reportFor(invalid), {
+    inspected: invalid.length,
+    violations: invalid.map((_, index) => ({
+      code: "invalid_priority",
+      field: "priority",
+      index,
+    })),
+  });
+  assert.deepEqual(
+    reportFor([
+      { priority: "low" },
+      { priority: "normal" },
+      { priority: "high" },
+    ]),
+    { inspected: 3, violations: [] },
+  );
+});
+
 test("all label-list contract violations are reported in stable order", () => {
   const validScalars = {
     id: "item",
     name: "Valid",
     status: "active",
     category: "valid-category",
+    priority: "normal",
   };
   const invalidFixtures = [
     { ...validScalars },
@@ -261,6 +319,7 @@ test("duplicate malformed labels keep CLI output JSON-safe", () => {
       name: "Valid",
       status: "active",
       category: "valid-category",
+      priority: "normal",
       labels: [1n, 1n, circularLabel, circularLabel],
     },
   ];
@@ -299,6 +358,7 @@ test("labels reject digit-bearing lower-kebab values", () => {
         name: "Valid",
         status: "active2",
         category: "category-2",
+        priority: "normal",
         labels: ["123", "service-2"],
       },
     ]),
@@ -336,6 +396,7 @@ test("CLI behavior prints every violation and returns failure for invalid fixtur
       name: "",
       status: "Active",
       category: "invalid_category",
+      priority: "normal",
       labels: ["valid-label", "valid-label", "UPPER"],
     },
     {
@@ -343,6 +404,7 @@ test("CLI behavior prints every violation and returns failure for invalid fixtur
       name: "Valid",
       status: "active",
       category: "valid",
+      priority: "normal",
       labels: ["valid-label"],
     },
   ];

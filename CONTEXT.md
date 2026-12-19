@@ -10,12 +10,14 @@ what it refuses, see [`VISION.md`](VISION.md).
   capability manifest. It advertises only stable read surfaces and their
   compatibility-relevant controls, constrained values, defaults, and limits.
 - `src/data.js` contains the frozen static fixtures, including stable
-  lower-kebab item categories and deterministically ordered, immutable label
-  arrays.
+  lower-kebab item categories, item priorities, and deterministically ordered,
+  immutable label arrays.
+- `src/item-priority.js` owns `ITEM_PRIORITIES`, the frozen list of allowed item
+  priorities, ordered from lowest to highest: `low`, `normal`, `high`.
 - `src/fixture-quality.js` provides deterministic, read-only validation of the
-  fixture identity, scalar metadata, and label-list contracts; `npm run
-  fixtures:quality` exposes the same offline report as JSON and fails when
-  violations exist.
+  fixture identity, scalar metadata, priority, and label-list contracts;
+  `npm run fixtures:quality` exposes the same offline report as JSON and fails
+  when violations exist.
 - `src/items-repository.js` is the only read boundary over those fixtures and
   exposes category- and label-aware `listItems()` and `findItemById(id)`.
 - `src/item-sort.js` owns deterministic scalar sorting, including

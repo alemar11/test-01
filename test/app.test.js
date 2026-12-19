@@ -18,6 +18,7 @@ const expectedItems = [
     name: "First item",
     status: "active",
     category: "core-service",
+    priority: "high",
     labels: ["featured", "read-only"],
   },
   {
@@ -25,6 +26,7 @@ const expectedItems = [
     name: "Second item",
     status: "active",
     category: "support-service",
+    priority: "low",
     labels: ["read-only", "support"],
   },
 ];

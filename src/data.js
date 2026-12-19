@@ -4,6 +4,7 @@ const items = Object.freeze([
     name: "First item",
     status: "active",
     category: "core-service",
+    priority: "high",
     labels: Object.freeze(["featured", "read-only"]),
   }),
   Object.freeze({
@@ -11,6 +12,7 @@ const items = Object.freeze([
     name: "Second item",
     status: "active",
     category: "support-service",
+    priority: "low",
     labels: Object.freeze(["read-only", "support"]),
   }),
 ]);
