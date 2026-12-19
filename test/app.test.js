@@ -468,7 +468,6 @@ function expectedInsights(overrides = {}) {
   return {
     total: 2,
     matching: 2,
-    byStatus: { active: 2 },
     filters: { status: null, category: null, label: null, q: null },
     ...overrides,
   };
@@ -612,7 +611,6 @@ test("advertised paths and filter semantics match provider behavior", async () =
       },
       insights: {
         matching: 1,
-        byStatus: { active: 1 },
         filters: {
           status: "active",
           category: "core-service",
@@ -1352,7 +1350,6 @@ test("GET /api/items/summary composes collection-equivalent filters", async () =
     },
     insights: expectedInsights({
       matching: 1,
-      byStatus: { active: 1 },
       filters: {
         status: "active",
         category: "core-service",
@@ -1373,7 +1370,6 @@ test("GET /api/items/summary preserves exact status and category matching", asyn
     data: { total: 0, byStatus: {}, byCategory: {} },
     insights: expectedInsights({
       matching: 0,
-      byStatus: {},
       filters: { status: " active ", category: null, label: null, q: null },
     }),
   });
@@ -1381,7 +1377,6 @@ test("GET /api/items/summary preserves exact status and category matching", asyn
     data: { total: 0, byStatus: {}, byCategory: {} },
     insights: expectedInsights({
       matching: 0,
-      byStatus: {},
       filters: {
         status: null,
         category: "CORE-SERVICE",
@@ -1400,7 +1395,6 @@ test("GET /api/items/summary returns empty maps for zero matches", async () => {
     data: { total: 0, byStatus: {}, byCategory: {} },
     insights: expectedInsights({
       matching: 0,
-      byStatus: {},
       filters: { status: null, category: null, label: null, q: "missing" },
     }),
   });
@@ -1904,7 +1898,6 @@ test("GET /api/items/summary reports the complete fixture aggregate", async () =
   assert.deepEqual(Object.keys(result.body.insights), [
     "total",
     "matching",
-    "byStatus",
     "filters",
   ]);
 });
@@ -1923,7 +1916,6 @@ test("GET /api/items/summary reuses normalized search semantics", async () => {
       },
       insights: {
         matching: 1,
-        byStatus: { active: 1 },
         filters: { status: null, category: null, label: null, q: "first" },
       },
     }),
@@ -1948,7 +1940,6 @@ test("GET /api/items/summary reuses exact status semantics", async () => {
       data: { total: 0, byStatus: {}, byCategory: {} },
       insights: {
         matching: 0,
-        byStatus: {},
         filters: {
           status: " active ",
           category: null,
@@ -1976,7 +1967,6 @@ test("GET /api/items/summary combines filters over the full matching set", async
       },
       insights: {
         matching: 1,
-        byStatus: { active: 1 },
         filters: {
           status: "active",
           category: null,
@@ -1992,7 +1982,6 @@ test("GET /api/items/summary combines filters over the full matching set", async
       data: { total: 0, byStatus: {}, byCategory: {} },
       insights: {
         matching: 0,
-        byStatus: {},
         filters: {
           status: "inactive",
           category: null,
@@ -2034,7 +2023,6 @@ test("GET /api/items/summary filters the complete set by exact label", async () 
       },
       insights: {
         matching: 1,
-        byStatus: { active: 1 },
         filters: {
           status: "active",
           category: "support-service",
@@ -2050,7 +2038,6 @@ test("GET /api/items/summary filters the complete set by exact label", async () 
       data: { total: 0, byStatus: {}, byCategory: {} },
       insights: {
         matching: 0,
-        byStatus: {},
         filters: {
           status: null,
           category: null,
