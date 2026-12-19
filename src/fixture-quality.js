@@ -1,6 +1,8 @@
+const priorities = require("./item-priorities");
+
 const LOWER_KEBAB_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const LABEL_PATTERN = /^[a-z]+(?:-[a-z]+)*$/;
-const REQUIRED_FIELDS = ["id", "name", "status", "category"];
+const REQUIRED_FIELDS = ["id", "name", "status", "category", "priority"];
 
 function isValidId(value) {
   return typeof value === "string" && value.length > 0;
@@ -61,6 +63,7 @@ function findRequiredFieldViolations(fixtures) {
     name: isValidName,
     status: isValidLowerKebab,
     category: isValidLowerKebab,
+    priority: (value) => priorities.includes(value),
   };
 
   const violations = [];

@@ -18,6 +18,7 @@ const expectedItems = [
     name: "First item",
     status: "active",
     category: "core-service",
+    priority: "high",
     labels: ["featured", "read-only"],
   },
   {
@@ -25,6 +26,7 @@ const expectedItems = [
     name: "Second item",
     status: "active",
     category: "support-service",
+    priority: "low",
     labels: ["read-only", "support"],
   },
 ];
@@ -80,10 +82,17 @@ const expectedCapabilityManifest = {
       path: "/api/items",
       controls: {
         ...expectedItemFilterControls,
+        priority: {
+          type: "string",
+          cardinality: "single",
+          nonBlank: true,
+          match: "exact",
+          values: ["low", "normal", "high"],
+        },
         sort: {
           type: "string",
           cardinality: "single",
-          values: ["id", "name", "status", "category"],
+          values: ["id", "name", "status", "category", "priority"],
         },
         order: {
           type: "string",
@@ -234,6 +243,24 @@ test("item repository exposes the exact read API", () => {
     "findItemById",
     "listItems",
   ]);
+});
+
+test("priority sorting ranks all values and breaks ties by ascending ID", () => {
+  const items = [
+    { id: "item-3", priority: "normal" },
+    { id: "item-1", priority: "high" },
+    { id: "item-4", priority: "low" },
+    { id: "item-2", priority: "normal" },
+  ];
+
+  assert.deepEqual(
+    sortItems([...items], "priority").map(({ id }) => id),
+    ["item-4", "item-2", "item-3", "item-1"],
+  );
+  assert.deepEqual(
+    sortItems([...items], "priority", "desc").map(({ id }) => id),
+    ["item-1", "item-2", "item-3", "item-4"],
+  );
 });
 
 test("category sorting keeps ascending ID ties in either direction", () => {
@@ -707,6 +734,7 @@ test("advertised collection values, requirements, defaults, and limits are exact
     name: ["item-2", "item-1"],
     status: ["item-1", "item-2"],
     category: ["item-2", "item-1"],
+    priority: ["item-1", "item-2"],
   };
 
   for (const sort of controls.sort.values) {
@@ -839,6 +867,7 @@ const readRoutes = [
   "/api/capabilities",
   "/api/items",
   "/api/items?status=active&limit=1",
+  "/api/items?priority=low&sort=priority",
   "/api/items/summary",
   "/api/items/facets",
   "/api/items/labels",
@@ -1496,6 +1525,54 @@ test("GET /api/items filters and searches before sorting and pagination", async 
   });
 });
 
+test("GET /api/items combines exact priority with other filters", async () => {
+  const matching = await get("/api/items?priority=low&status=active&sort=name");
+  const conflict = await get("/api/items?priority=high&label=support");
+  const empty = await get("/api/items?priority=normal");
+
+  assert.equal(matching.status, 200);
+  assert.deepEqual(matching.body, {
+    data: [expectedItems[1]],
+    pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+    query: expectedQuery({
+      priority: "low",
+      status: "active",
+      sort: "name",
+      order: "asc",
+    }),
+  });
+  assert.equal(conflict.status, 200);
+  assert.deepEqual(conflict.body, {
+    data: [],
+    pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+    query: expectedQuery({ priority: "high", label: "support" }),
+  });
+  assert.equal(empty.status, 200);
+  assert.deepEqual(empty.body, {
+    data: [],
+    pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+    query: expectedQuery({ priority: "normal" }),
+  });
+});
+
+test("GET /api/items sorts by priority before paging without adding a filter", async () => {
+  for (const [order, items] of [
+    ["asc", [expectedItems[1], expectedItems[0]]],
+    ["desc", expectedItems],
+  ]) {
+    const sort = order === "asc" ? "sort=priority" : "sort=priority&order=desc";
+    for (const page of [1, 2]) {
+      const result = await get(`/api/items?${sort}&limit=1&page=${page}`);
+      assert.equal(result.status, 200);
+      assert.deepEqual(result.body, {
+        data: [items[page - 1]],
+        pagination: { page, limit: 1, total: 2, totalPages: 2 },
+        query: expectedQuery({ sort: "priority", order, page, limit: 1 }),
+      });
+    }
+  }
+});
+
 test("GET /api/items applies exact category filtering", async () => {
   const matching = await get("/api/items?category=core-service");
   const differentCase = await get("/api/items?category=CORE-SERVICE");
@@ -1684,6 +1761,7 @@ test("GET /api/items accepts the maximum limit", async () => {
 
 for (const query of [
   "unknown=value",
+  "priority=high",
   "status=active",
   "status=active&status=inactive",
   "status[mode]=active",
@@ -1704,6 +1782,14 @@ for (const query of [
 
 for (const query of [
   "unknown=value",
+  "priority=",
+  "priority=urgent",
+  "priority=HIGH",
+  "priority=%20low",
+  "priority=high%20",
+  "priority=low&priority=low",
+  "priority[]=high",
+  "priority=high&order=desc",
   "status=active&status=inactive",
   "category=core-service&category=support-service",
   "label=featured&label=read-only",
@@ -1765,6 +1851,7 @@ for (const query of [
 
 for (const query of [
   "unknown=value",
+  "priority=high",
   "sort=name",
   "order=desc",
   "page=1",
@@ -1803,6 +1890,7 @@ for (const query of [
 
 for (const query of [
   "unknown=value",
+  "priority=high",
   "sort=name",
   "order=desc",
   "page=1",
@@ -2140,6 +2228,27 @@ test("different collection and item representations have separate validators", a
   });
   assert.equal(itemMismatch.status, 200);
   assert.deepEqual(itemMismatch.body, { data: expectedItems[1] });
+});
+
+test("priority validators distinguish queries with identical matching items", async () => {
+  const path = "/api/items?priority=high&sort=priority";
+  const first = await get(path);
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.body.data, [expectedItems[0]]);
+  assert.deepEqual(
+    first.body.query,
+    expectedQuery({ priority: "high", sort: "priority", order: "asc" }),
+  );
+  const etag = assertValidEtag(first);
+  const headers = { "If-None-Match": etag };
+  const same = await request(path, { headers });
+  const other = await request("/api/items?priority=high", { headers });
+
+  assert.equal(same.status, 304);
+  assert.equal(same.text, "");
+  assert.equal(other.status, 200);
+  assert.deepEqual(other.body.data, [expectedItems[0]]);
+  assert.notEqual(assertValidEtag(other), etag);
 });
 
 test("label-aware validators are representation-specific", async () => {

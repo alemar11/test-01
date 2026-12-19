@@ -4,6 +4,7 @@ const { name, version } = require("../package.json");
 const capabilityManifest = require("./capabilities");
 const { sendValidatedJson } = require("./http-cache");
 const { facetItems } = require("./item-facets");
+const priorities = require("./item-priorities");
 const { countBy } = require("./item-counts");
 const { summarizeItems } = require("./item-summary");
 const { vocabularyItems } = require("./item-vocabulary");
@@ -20,6 +21,7 @@ const versionInfo = Object.freeze({ name, version, runtime: runtimeInfo() });
 const supportedItemQueryParameters = new Set([
   "status",
   "category",
+  "priority",
   "label",
   "q",
   "sort",
@@ -32,6 +34,7 @@ const supportedItemSortFields = new Set([
   "name",
   "status",
   "category",
+  "priority",
 ]);
 const supportedItemSortOrders = new Set(["asc", "desc"]);
 const itemIdPattern = /^[A-Za-z0-9_-]+$/;
@@ -154,9 +157,10 @@ app.get("/api/items", (request, response) => {
     request.query,
     supportedItemQueryParameters,
   );
-  const { sort, order } = request.query;
+  const { priority, sort, order } = request.query;
   if (
     filters === null ||
+    (priority !== undefined && !priorities.includes(priority)) ||
     (sort !== undefined &&
       (typeof sort !== "string" || !supportedItemSortFields.has(sort))) ||
     (order !== undefined &&
@@ -179,6 +183,7 @@ app.get("/api/items", (request, response) => {
   const limit = parsedLimit ?? 20;
   const normalizedQuery = {
     ...normalizeItemFilters(filters),
+    ...(priority !== undefined ? { priority } : {}),
     sort: sort ?? null,
     order: sort === undefined ? null : (order ?? "asc"),
     page,

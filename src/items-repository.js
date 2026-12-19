@@ -12,6 +12,9 @@ function listItems(filters = {}) {
       (filters.category === undefined ||
         filters.category === null ||
         item.category === filters.category) &&
+      (filters.priority === undefined ||
+        filters.priority === null ||
+        item.priority === filters.priority) &&
       (filters.label === undefined ||
         filters.label === null ||
         item.labels.includes(filters.label)) &&
