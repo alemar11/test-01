@@ -82,10 +82,15 @@ const expectedCapabilityManifest = {
       path: "/api/items",
       controls: {
         ...expectedItemFilterControls,
+        priority: {
+          type: "string",
+          cardinality: "single",
+          values: ["low", "normal", "high"],
+        },
         sort: {
           type: "string",
           cardinality: "single",
-          values: ["id", "name", "status", "category"],
+          values: ["id", "name", "status", "category", "priority"],
         },
         order: {
           type: "string",
@@ -236,6 +241,24 @@ test("item repository exposes the exact read API", () => {
     "findItemById",
     "listItems",
   ]);
+});
+
+test("priority sorting uses low, normal, high with ascending ID ties", () => {
+  const items = [
+    { id: "b", priority: "normal" },
+    { id: "c", priority: "high" },
+    { id: "a", priority: "normal" },
+    { id: "d", priority: "low" },
+  ];
+
+  assert.deepEqual(
+    sortItems([...items], "priority", "asc").map(({ id }) => id),
+    ["d", "a", "b", "c"],
+  );
+  assert.deepEqual(
+    sortItems([...items], "priority", "desc").map(({ id }) => id),
+    ["c", "a", "b", "d"],
+  );
 });
 
 test("category sorting keeps ascending ID ties in either direction", () => {
@@ -709,6 +732,7 @@ test("advertised collection values, requirements, defaults, and limits are exact
     name: ["item-2", "item-1"],
     status: ["item-1", "item-2"],
     category: ["item-2", "item-1"],
+    priority: ["item-1", "item-2"],
   };
 
   for (const sort of controls.sort.values) {
@@ -1635,11 +1659,31 @@ test("GET /api/items defaults explicit sorting to ascending", async () => {
   });
 });
 
+for (const [priority, expected] of [
+  ["low", [expectedItems[1]]],
+  ["normal", []],
+  ["high", [expectedItems[0]]],
+]) {
+  test(`GET /api/items filters by priority=${priority}`, async () => {
+    const result = await get(`/api/items?priority=${priority}`);
+
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body.data, expected);
+    assert.deepEqual(result.body.query, expectedQuery({ priority }));
+  });
+}
+
 test("GET /api/items sorts each supported field deterministically", async () => {
   const byId = await get("/api/items?sort=id&order=desc");
   const byName = await get("/api/items?sort=name&order=desc");
   const byStatus = await get("/api/items?sort=status&order=desc");
+  const byPriority = await get("/api/items?sort=priority");
 
+  assert.deepEqual(byPriority.body.data, [expectedItems[1], expectedItems[0]]);
+  assert.deepEqual(
+    byPriority.body.query,
+    expectedQuery({ sort: "priority", order: "asc" }),
+  );
   assert.deepEqual(byId.body.data, [expectedItems[1], expectedItems[0]]);
   assert.deepEqual(byName.body.data, [expectedItems[1], expectedItems[0]]);
   assert.deepEqual(
@@ -1710,6 +1754,11 @@ for (const query of [
   "category=core-service&category=support-service",
   "label=featured&label=read-only",
   "q=first&q=second",
+  "priority=urgent",
+  "priority=",
+  "priority=%20",
+  "priority=High",
+  "priority=high&priority=low",
   "page=1&page=2",
   "limit=1&limit=2",
   "sort=id&sort=name",
@@ -1767,6 +1816,7 @@ for (const query of [
 
 for (const query of [
   "unknown=value",
+  "priority=high",
   "sort=name",
   "order=desc",
   "page=1",
@@ -1805,6 +1855,7 @@ for (const query of [
 
 for (const query of [
   "unknown=value",
+  "priority=high",
   "sort=name",
   "order=desc",
   "page=1",

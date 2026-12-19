@@ -19,7 +19,13 @@ what it refuses, see [`VISION.md`](VISION.md).
   `npm run fixtures:quality` exposes the same offline report as JSON and fails
   when violations exist.
 - `src/items-repository.js` is the only read boundary over those fixtures and
-  exposes category- and label-aware `listItems()` and `findItemById(id)`.
+  exposes `listItems()` with category, label, and priority filters, plus
+  `findItemById(id)`.
+- Only `GET /api/items` accepts the `priority` filter and `sort=priority`.
+  Its manifest control and sort order use `ITEM_PRIORITIES`. The released
+  test-02 client requires exactly eight query keys, so `query.priority`
+  appears only when the filter is supplied. Summary, facets, count, and
+  labels reject the filter with HTTP 400.
 - `src/item-sort.js` owns deterministic scalar sorting, including
   case-insensitive names, ordinal category values, and ascending ID tie-breaks
   for either direction.

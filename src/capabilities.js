@@ -1,3 +1,5 @@
+const { ITEM_PRIORITIES } = require("./item-priority");
+
 function deepFreeze(value) {
   for (const nestedValue of Object.values(value)) {
     if (nestedValue !== null && typeof nestedValue === "object") {
@@ -50,10 +52,15 @@ const manifest = deepFreeze({
       path: "/api/items",
       controls: {
         ...itemFilterControls,
+        priority: {
+          type: "string",
+          cardinality: "single",
+          values: ITEM_PRIORITIES,
+        },
         sort: {
           type: "string",
           cardinality: "single",
-          values: ["id", "name", "status", "category"],
+          values: ["id", "name", "status", "category", "priority"],
         },
         order: {
           type: "string",

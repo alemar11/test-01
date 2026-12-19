@@ -3,6 +3,7 @@ const express = require("express");
 const { name, version } = require("../package.json");
 const capabilityManifest = require("./capabilities");
 const { sendValidatedJson } = require("./http-cache");
+const { ITEM_PRIORITIES } = require("./item-priority");
 const { facetItems } = require("./item-facets");
 const { countBy } = require("./item-counts");
 const { summarizeItems } = require("./item-summary");
@@ -22,6 +23,7 @@ const supportedItemQueryParameters = new Set([
   "category",
   "label",
   "q",
+  "priority",
   "sort",
   "order",
   "page",
@@ -32,6 +34,7 @@ const supportedItemSortFields = new Set([
   "name",
   "status",
   "category",
+  "priority",
 ]);
 const supportedItemSortOrders = new Set(["asc", "desc"]);
 const itemIdPattern = /^[A-Za-z0-9_-]+$/;
@@ -74,8 +77,9 @@ function parseItemFilters(query, supportedParameters) {
     return null;
   }
 
-  const { status, category, label, q } = query;
+  const { status, category, label, q, priority } = query;
   if (
+    (priority !== undefined && !ITEM_PRIORITIES.includes(priority)) ||
     (status !== undefined &&
       (typeof status !== "string" || status.trim() === "")) ||
     (category !== undefined &&
@@ -87,7 +91,7 @@ function parseItemFilters(query, supportedParameters) {
     return null;
   }
 
-  return { status, category, label, q };
+  return { status, category, label, q, priority };
 }
 
 function normalizeItemFilters(filters) {
@@ -179,6 +183,7 @@ app.get("/api/items", (request, response) => {
   const limit = parsedLimit ?? 20;
   const normalizedQuery = {
     ...normalizeItemFilters(filters),
+    ...(filters.priority !== undefined && { priority: filters.priority }),
     sort: sort ?? null,
     order: sort === undefined ? null : (order ?? "asc"),
     page,

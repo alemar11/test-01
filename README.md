@@ -161,10 +161,15 @@ surfaces without inspecting runtime state or fixture data:
           "match": "case-insensitive-substring",
           "normalize": ["trim", "lowercase"]
         },
+        "priority": {
+          "type": "string",
+          "cardinality": "single",
+          "values": ["low", "normal", "high"]
+        },
         "sort": {
           "type": "string",
           "cardinality": "single",
-          "values": ["id", "name", "status", "category"]
+          "values": ["id", "name", "status", "category", "priority"]
         },
         "order": {
           "type": "string",
@@ -369,7 +374,8 @@ Queried reads support only these scalar parameters:
 | `category` | Exact category match; blank values are invalid. |
 | `label` | Exact membership match against item labels; blank values are invalid. |
 | `q` | Case-insensitive name substring match after trimming; blank values are invalid. |
-| `sort` | Explicit sort field: `id`, `name`, `status`, or `category`. Omission preserves fixture order. |
+| `priority` | One exact value from `low`, `normal`, or `high`. |
+| `sort` | Explicit sort field: `id`, `name`, `status`, `category`, or `priority`. Omission preserves fixture order. |
 | `order` | `asc` or `desc`; defaults to `asc` when `sort` is present and is invalid without `sort`. |
 | `page` | 1-based page number. Defaults to `1`. |
 | `limit` | Page size. Defaults to `20` and cannot exceed `100`. |
@@ -377,6 +383,7 @@ Queried reads support only these scalar parameters:
 All supplied filters compose before explicit sorting, and pagination happens
 last. Omission of `sort` preserves fixture order. Name sorting is
 case-insensitive; ID, status, and category use their ordinal scalar values.
+Priority sorts from `low` through `normal` to `high` in ascending order.
 Item ID is the ascending tie-breaker for equal sort values in both sort
 directions. For example,
 `GET /api/items?label=featured&category=core-service&status=active&q=first&sort=name&order=desc&page=1&limit=1`
@@ -413,10 +420,14 @@ returns:
 }
 ```
 
-Every queried read includes the same eight-key `query` object. It records null
-for omitted filters and sorting, the selected exact label, the normalized
-lowercase trimmed search, the default sort order when applicable, and numeric
-pagination defaults. Pages
+The released test-02 client requires exactly eight keys in `query`. The API
+adds a ninth key, `priority`, only when the request includes the `priority`
+filter. Sorting by priority alone keeps the eight keys. Summary, facets,
+count, and labels reject the `priority` filter with HTTP 400.
+
+The `query` object records null for other omitted filters and sorting. It
+includes the exact label, trimmed lowercase search, default sort order when
+applicable, and numeric pagination defaults. Pages
 beyond `totalPages` return an empty `data` array and retain truthful pagination
 and query metadata. Unsupported parameters, repeated or structured values,
 blank values, invalid sort/order combinations, non-decimal or non-positive
