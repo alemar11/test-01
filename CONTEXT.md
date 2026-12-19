@@ -10,17 +10,22 @@ what it refuses, see [`VISION.md`](VISION.md).
   capability manifest. It advertises only stable read surfaces and their
   compatibility-relevant controls, constrained values, defaults, and limits.
 - `src/data.js` contains the frozen static fixtures, including stable
-  lower-kebab item categories and deterministically ordered, immutable label
-  arrays.
+  lower-kebab item categories, required priorities, and deterministically
+  ordered, immutable label arrays.
+- `src/item-priorities.js` defines the frozen rank order `low` < `normal` < `high`
+  for fixture validation, collection controls, sorting, and the v1 manifest.
+  Only `GET /api/items` filters or sorts by priority. Its query metadata
+  includes `priority` only when the exact filter was supplied.
 - `src/fixture-quality.js` provides deterministic, read-only validation of the
   fixture identity, scalar metadata, and label-list contracts; `npm run
   fixtures:quality` exposes the same offline report as JSON and fails when
   violations exist.
-- `src/items-repository.js` is the only read boundary over those fixtures and
-  exposes category- and label-aware `listItems()` and `findItemById(id)`.
+- `src/items-repository.js` is the only read boundary over those fixtures.
+  `listItems()` supports category, label, and priority filters.
+  `findItemById(id)` looks up a single item by ID.
 - `src/item-sort.js` owns deterministic scalar sorting, including
-  case-insensitive names, ordinal category values, and ascending ID tie-breaks
-  for either direction.
+  case-insensitive names, ordinal category values, priority ranks, and ascending
+  ID tie-breaks for either direction.
 - `src/item-facets.js` derives a matching total and prototype-free category and
   label counts from a repository result without introducing another
   fixture-read boundary.

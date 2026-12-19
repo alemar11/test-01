@@ -39,11 +39,14 @@ access, and prints deterministic JSON. A valid fixture set exits successfully:
 
 The reusable `createFixtureQualityReport(fixtures)` function is exported from
 `src/fixture-quality.js`. It reports every duplicate valid ID first, sorted by
-ID, followed by invalid `id`, `name`, `status`, and `category` fields in fixture
-and field order, then label-list violations in stable fixture-and-label order.
+ID, followed by invalid `id`, `name`, `status`, `category`, and `priority` fields
+in fixture and field order, then label-list violations by fixture and label.
 IDs must be non-empty strings; names must be non-empty strings without
 surrounding whitespace; statuses and categories must be non-empty lower-kebab
-strings. `labels` must be a non-empty array of unique lower-kebab strings in
+strings. A missing priority or any value outside `low`, `normal`, and `high`
+produces `invalid_priority`.
+
+`labels` must be a non-empty array of unique lower-kebab strings in
 lexicographic order. Diagnostics distinguish malformed or empty label lists,
 invalid label values, duplicate values and their indexes, and each out-of-order
 label index. Any violation causes the CLI behavior to return a non-zero exit
@@ -65,10 +68,11 @@ Item reads are served through a read-only repository boundary over the frozen,
 ordered static fixtures. That CommonJS boundary exposes `listItems()` and
 `findItemById(id)`. Every item has a stable, non-empty lower-kebab `category`
 and a non-empty array of unique lower-kebab `labels`. Fixture label arrays are
-lexicographically ordered and frozen with their owning items. The additive
-fields are available on collection and detail reads; existing item values,
-response wrappers, and errors are unchanged. `GET /api/items` without query
-parameters returns the full collection as `{ "data": [...] }`.
+lexicographically ordered and frozen with their owning items. Each item has
+the same required `priority` on collection, paginated, detail, and batch reads.
+The fixtures assign `high` to `item-1` and `low` to `item-2`.
+`GET /api/items` without query parameters returns the full collection as
+`{ "data": [...] }`.
 `GET /api/items/:id` uses an exact string ID match and returns the matching
 fixture:
 
@@ -79,6 +83,7 @@ fixture:
     "name": "First item",
     "status": "active",
     "category": "core-service",
+    "priority": "high",
     "labels": ["featured", "read-only"]
   }
 }
@@ -159,10 +164,17 @@ surfaces without inspecting runtime state or fixture data:
           "match": "case-insensitive-substring",
           "normalize": ["trim", "lowercase"]
         },
+        "priority": {
+          "type": "string",
+          "cardinality": "single",
+          "nonBlank": true,
+          "match": "exact",
+          "values": ["low", "normal", "high"]
+        },
         "sort": {
           "type": "string",
           "cardinality": "single",
-          "values": ["id", "name", "status", "category"]
+          "values": ["id", "name", "status", "category", "priority"]
         },
         "order": {
           "type": "string",
@@ -344,6 +356,7 @@ parameters keeps the original response shape exactly:
       "name": "First item",
       "status": "active",
       "category": "core-service",
+      "priority": "high",
       "labels": ["featured", "read-only"]
     },
     {
@@ -351,6 +364,7 @@ parameters keeps the original response shape exactly:
       "name": "Second item",
       "status": "active",
       "category": "support-service",
+      "priority": "low",
       "labels": ["read-only", "support"]
     }
   ]
@@ -363,9 +377,10 @@ Queried reads support only these scalar parameters:
 | --- | --- |
 | `status` | Exact status match; blank values are invalid. |
 | `category` | Exact category match; blank values are invalid. |
+| `priority` | One exact value from `low`, `normal`, or `high`. Case changes and surrounding spaces are invalid. |
 | `label` | Exact membership match against item labels; blank values are invalid. |
 | `q` | Case-insensitive name substring match after trimming; blank values are invalid. |
-| `sort` | Explicit sort field: `id`, `name`, `status`, or `category`. Omission preserves fixture order. |
+| `sort` | Sort by `id`, `name`, `status`, `category`, or `priority`. Omission preserves fixture order. |
 | `order` | `asc` or `desc`; defaults to `asc` when `sort` is present and is invalid without `sort`. |
 | `page` | 1-based page number. Defaults to `1`. |
 | `limit` | Page size. Defaults to `20` and cannot exceed `100`. |
@@ -373,8 +388,15 @@ Queried reads support only these scalar parameters:
 All supplied filters compose before explicit sorting, and pagination happens
 last. Omission of `sort` preserves fixture order. Name sorting is
 case-insensitive; ID, status, and category use their ordinal scalar values.
-Item ID is the ascending tie-breaker for equal sort values in both sort
-directions. For example,
+Priority sorts by rank (`low` < `normal` < `high`). Equal values always use
+ascending item ID, even with `order=desc`.
+
+Only the collection supports priority filtering and sorting.
+`GET /api/items?sort=priority&limit=1` returns `item-2` first.
+`GET /api/items?priority=high&status=active` returns only `item-1`.
+`GET /api/items?priority=normal` returns an empty page with a total of zero.
+
+For a query without priority controls,
 `GET /api/items?label=featured&category=core-service&status=active&q=first&sort=name&order=desc&page=1&limit=1`
 returns:
 
@@ -386,6 +408,7 @@ returns:
       "name": "First item",
       "status": "active",
       "category": "core-service",
+      "priority": "high",
       "labels": ["featured", "read-only"]
     }
   ],
@@ -408,12 +431,14 @@ returns:
 }
 ```
 
-Every queried read includes the same eight-key `query` object. It records null
-for omitted filters and sorting, the selected exact label, the normalized
-lowercase trimmed search, the default sort order when applicable, and numeric
-pagination defaults. Pages
-beyond `totalPages` return an empty `data` array and retain truthful pagination
-and query metadata. Unsupported parameters, repeated or structured values,
+The eight `query` keys above are always present. Omitted filters and sorting
+use null, search text is trimmed and lowercased, and pagination uses numbers.
+Only an explicit `priority` filter adds a ninth key, `query.priority`, with
+the requested value. With just `sort=priority`, `query.sort` is `priority`
+and `query.order` is `asc`.
+
+Pages beyond `totalPages` return an empty `data` array and retain accurate
+pagination and query metadata. Unsupported parameters, repeated or structured values,
 blank values, invalid sort/order combinations, non-decimal or non-positive
 `page`/`limit` values, unsafe integers, and limits above `100` return HTTP 400:
 
@@ -457,6 +482,7 @@ GET /api/items/batch?ids=item-2,missing-item,item-1
       "name": "Second item",
       "status": "active",
       "category": "support-service",
+      "priority": "low",
       "labels": ["read-only", "support"]
     },
     {
@@ -464,6 +490,7 @@ GET /api/items/batch?ids=item-2,missing-item,item-1
       "name": "First item",
       "status": "active",
       "category": "core-service",
+      "priority": "high",
       "labels": ["featured", "read-only"]
     }
   ],
