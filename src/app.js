@@ -6,6 +6,7 @@ const { sendValidatedJson } = require("./http-cache");
 const { facetItems } = require("./item-facets");
 const priorities = require("./item-priorities");
 const { countBy } = require("./item-counts");
+const { relatedItems } = require("./item-related");
 const { summarizeItems } = require("./item-summary");
 const { vocabularyItems } = require("./item-vocabulary");
 const { findItemById, listItems } = require("./items-repository");
@@ -44,6 +45,7 @@ const supportedSummaryQueryParameters = new Set([
   "label",
   "q",
 ]);
+const supportedRelatedQueryParameters = new Set(["limit"]);
 
 app.disable("x-powered-by");
 app.disable("etag");
@@ -53,6 +55,15 @@ function invalidQuery(response) {
     error: {
       code: "invalid_query",
       message: "Invalid query parameters",
+    },
+  });
+}
+
+function itemNotFound(response) {
+  response.status(404).json({
+    error: {
+      code: "item_not_found",
+      message: "Item not found",
     },
   });
 }
@@ -68,6 +79,16 @@ function parsePositiveInteger(value) {
 
   const number = Number(value);
   return Number.isSafeInteger(number) && number > 0 ? number : null;
+}
+
+function parseLimit(value, defaultLimit) {
+  const limit = parsePositiveInteger(value);
+
+  if (limit === undefined) {
+    return defaultLimit;
+  }
+
+  return limit === null || limit > 100 ? null : limit;
 }
 
 function parseItemFilters(query, supportedParameters) {
@@ -173,14 +194,13 @@ app.get("/api/items", (request, response) => {
   }
 
   const parsedPage = parsePositiveInteger(request.query.page);
-  const parsedLimit = parsePositiveInteger(request.query.limit);
-  if (parsedPage === null || parsedLimit === null || parsedLimit > 100) {
+  const limit = parseLimit(request.query.limit, 20);
+  if (parsedPage === null || limit === null) {
     invalidQuery(response);
     return;
   }
 
   const page = parsedPage ?? 1;
-  const limit = parsedLimit ?? 20;
   const normalizedQuery = {
     ...normalizeItemFilters(filters),
     ...(priority !== undefined ? { priority } : {}),
@@ -321,16 +341,38 @@ app.get("/api/items/:id", (request, response) => {
   const item = findItemById(request.params.id);
 
   if (!item) {
-    response.status(404).json({
-      error: {
-        code: "item_not_found",
-        message: "Item not found",
-      },
-    });
+    itemNotFound(response);
     return;
   }
 
   sendValidatedJson(request, response, { data: item });
+});
+
+app.get("/api/items/:id/related", (request, response) => {
+  const limit = parseLimit(request.query.limit, 5);
+  if (
+    limit === null ||
+    Object.keys(request.query).some(
+      (key) => !supportedRelatedQueryParameters.has(key),
+    )
+  ) {
+    invalidQuery(response);
+    return;
+  }
+
+  const item = findItemById(request.params.id);
+  if (!item) {
+    itemNotFound(response);
+    return;
+  }
+
+  const related = relatedItems(item, listItems());
+
+  sendValidatedJson(request, response, {
+    data: related.slice(0, limit),
+    total: related.length,
+    limit,
+  });
 });
 
 app.use((_request, response) => {

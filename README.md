@@ -63,6 +63,7 @@ Available endpoints:
 - `GET /api/items/summary`
 - `GET /api/items/facets`
 - `GET /api/items/:id`
+- `GET /api/items/:id/related`
 
 Item reads are served through a read-only repository boundary over the frozen,
 ordered static fixtures. That CommonJS boundary exposes `listItems()` and
@@ -288,6 +289,20 @@ surfaces without inspecting runtime state or fixture data:
       "id": "item-detail",
       "method": "GET",
       "path": "/api/items/:id"
+    },
+    {
+      "id": "item-related",
+      "method": "GET",
+      "path": "/api/items/:id/related",
+      "controls": {
+        "limit": {
+          "type": "integer",
+          "cardinality": "single",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 5
+        }
+      }
     },
     {
       "id": "capability-discovery",
@@ -594,12 +609,55 @@ as the other successful GET resources. Equivalent normalized searches keep
 the same representation and validator; different filters or results produce
 their own deterministic validators.
 
+## Read related items
+
+`GET /api/items/:id/related` returns the items related to one item, the most
+related first, with the reasons for each. Two items are related when they share
+the category or at least one label. Status, priority, and name do not count,
+and an item is never related to itself.
+
+`GET /api/items/item-1/related` returns:
+
+```json
+{
+  "data": [
+    {
+      "item": {
+        "id": "item-2",
+        "name": "Second item",
+        "status": "active",
+        "category": "support-service",
+        "priority": "low",
+        "labels": ["read-only", "support"]
+      },
+      "reasons": [{ "type": "label", "value": "read-only" }]
+    }
+  ],
+  "total": 1,
+  "limit": 5
+}
+```
+
+Each shared category or label is one reason. The category reason comes first,
+then the shared labels in stored order. Items with more reasons come first, and
+equal counts use ascending item ID by ordinal comparison.
+
+`limit` is the only parameter: one integer from `1` to `100`, default `5`. The
+response repeats the applied `limit`, and `total` counts every related item,
+including those beyond it. An item with no related items returns HTTP 200 with
+an empty `data` array and a `total` of `0`.
+
+An unknown, repeated, blank, or out-of-range parameter returns the shared HTTP
+400 `invalid_query` response, even when the ID is unknown. With a valid query,
+an unknown ID returns the HTTP 404 `item_not_found` response of the detail
+endpoint.
+
 ## HTTP cache validators
 
 Every successful HTTP 200 representation from `GET /health`,
 `GET /api/capabilities`, `GET /api/items`, `GET /api/items/batch`,
 `GET /api/items/vocabulary`, `GET /api/items/summary`, `GET /api/items/facets`,
-and `GET /api/items/:id` includes a strong `ETag`
+`GET /api/items/:id`, and `GET /api/items/:id/related` includes a strong `ETag`
 derived from the exact JSON representation. This includes capability,
 label-aware collection, vocabulary, summary, and facet results: unchanged
 representations keep the same validator, while different result bodies or
@@ -613,7 +671,7 @@ contracts and are not assigned validators.
 
 The validators are deterministic over immutable representations. They add no
 database, persistence, write path, expiration policy, or external cache, and
-do not cover endpoints beyond the eight GET surfaces listed above.
+do not cover endpoints beyond the nine GET surfaces listed above.
 
 Run the backend tests with `npm test`.
 Harness note 1333.

@@ -138,6 +138,20 @@ const manifest = deepFreeze({
       path: "/api/items/:id",
     },
     {
+      id: "item-related",
+      method: "GET",
+      path: "/api/items/:id/related",
+      controls: {
+        limit: {
+          type: "integer",
+          cardinality: "single",
+          minimum: 1,
+          maximum: 100,
+          default: 5,
+        },
+      },
+    },
+    {
       id: "capability-discovery",
       method: "GET",
       path: "/api/capabilities",
