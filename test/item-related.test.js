@@ -34,6 +34,7 @@ require.cache[dataPath] = {
   exports: { items },
 };
 const app = require("../src/app");
+const { relatedItems } = require("../src/item-related");
 
 const core = { type: "category", value: "core" };
 const billing = { type: "label", value: "billing" };
@@ -170,4 +171,30 @@ test("related items share the validators and HEAD of other reads", async () => {
     text: "",
     body: null,
   });
+});
+
+test("shared labels keep the stored order of the requested item", () => {
+  const requested = item("requested", "core", ["zeta", "alpha"]);
+  const other = item("other", "solo", ["alpha", "zeta"]);
+
+  assert.deepEqual(relatedItems(requested, [requested, other]), [
+    {
+      item: other,
+      reasons: [
+        { type: "label", value: "zeta" },
+        { type: "label", value: "alpha" },
+      ],
+    },
+  ]);
+});
+
+test("equal reason counts order IDs by ordinal, not locale, comparison", () => {
+  const requested = item("requested", "core", ["billing"]);
+  const lower = item("a", "core", ["misc"]);
+  const upper = item("B", "core", ["misc"]);
+
+  assert.deepEqual(
+    relatedItems(requested, [lower, upper]).map((related) => related.item.id),
+    ["B", "a"],
+  );
 });
