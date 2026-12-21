@@ -45,6 +45,16 @@ const expectedVocabulary = {
   categories: ["core-service", "support-service"],
   labels: ["featured", "read-only", "support"],
 };
+const expectedRelated = {
+  data: [
+    {
+      item: expectedItems[1],
+      reasons: [{ type: "label", value: "read-only" }],
+    },
+  ],
+  total: 1,
+  limit: 5,
+};
 const expectedItemFilterControls = {
   status: {
     type: "string",
@@ -168,6 +178,20 @@ const expectedCapabilityManifest = {
       path: "/api/items/:id",
     },
     {
+      id: "item-related",
+      method: "GET",
+      path: "/api/items/:id/related",
+      controls: {
+        limit: {
+          type: "integer",
+          cardinality: "single",
+          minimum: 1,
+          maximum: 100,
+          default: 5,
+        },
+      },
+    },
+    {
       id: "capability-discovery",
       method: "GET",
       path: "/api/capabilities",
@@ -204,6 +228,7 @@ test("capability manifest exposes an exact immutable schema version 1 contract",
     "item-count",
     "item-labels",
     "item-detail",
+    "item-related",
     "capability-discovery",
   ]);
   assert.throws(() => {
@@ -604,6 +629,7 @@ test("advertised paths and filter semantics match provider behavior", async () =
   const count = resultsByCapabilityId["item-count"];
   const labels = resultsByCapabilityId["item-labels"];
   const detail = resultsByCapabilityId["item-detail"];
+  const related = resultsByCapabilityId["item-related"];
   const discovery = resultsByCapabilityId["capability-discovery"];
 
   assert.equal(health.status, 200);
@@ -690,6 +716,7 @@ test("advertised paths and filter semantics match provider behavior", async () =
     }),
   );
   assert.deepEqual(detail.body, { data: expectedItems[0] });
+  assert.deepEqual(related.body, expectedRelated);
   assert.deepEqual(discovery.body, expectedCapabilityManifest);
 
   for (const [path, readTotal] of [
@@ -874,6 +901,7 @@ const readRoutes = [
   "/api/items/batch?ids=item-1,item-2",
   "/api/items/vocabulary",
   "/api/items/item-1",
+  "/api/items/item-1/related",
 ];
 
 // fetch forces Connection: close on HEAD, so node:http asks for keep-alive
@@ -2176,6 +2204,13 @@ test("GET /api/items/:id returns an exact fixture match", async () => {
   assert.deepEqual(result.body, { data: expectedItems[0] });
 });
 
+test("GET /api/items/:id/related returns the related fixture and its reason", async () => {
+  const result = await get("/api/items/item-1/related");
+
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, expectedRelated);
+});
+
 test("successful baseline GET representations have stable validators", async () => {
   for (const path of [
     "/health",
@@ -2190,6 +2225,7 @@ test("successful baseline GET representations have stable validators", async () 
     "/api/items/count?label=read-only",
     "/api/items/labels?label=read-only",
     "/api/items/item-1",
+    "/api/items/item-1/related",
   ]) {
     const firstResult = await get(path);
     const secondResult = await get(path);
@@ -2553,6 +2589,7 @@ for (const path of [
   "/api/items/count",
   "/api/items/labels",
   "/api/items/item-1",
+  "/api/items/item-1/related",
 ]) {
   test(`non-GET ${path} retains the generic 404 contract`, async () => {
     const result = await request(path, { method: "POST" });

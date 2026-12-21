@@ -34,6 +34,10 @@ what it refuses, see [`VISION.md`](VISION.md).
 - `src/item-counts.js` owns `countBy(items, field)`, which returns a new
   prototype-free map of counts in first-seen order. It counts each scalar
   value or each element of an array field.
+- `src/item-related.js` owns `relatedItems(item, items)`, the only definition of
+  related items and their order. Items are related when they share the category
+  or a label. Each shared value is one reason. More reasons come first, then
+  ascending ID by ordinal comparison.
 - `src/item-vocabulary.js` derives unique, ordinal-sorted status, category, and
   flattened label values from a repository result without introducing another
   fixture-read boundary.
@@ -60,6 +64,10 @@ what it refuses, see [`VISION.md`](VISION.md).
   normalized filters for the complete repository-filtered set. It shares the
   summary filters and validation rules, supports deterministic cache
   validators, and does not accept sorting or pagination.
+- `GET /api/items/:id/related` reports the related items as `{ item, reasons }`
+  entries, with the total of all related items and the applied `limit`, default
+  5 and maximum 100. It checks the query before the ID, supports deterministic
+  cache validators, and accepts no other parameter.
 - `GET /api/capabilities` exposes the schema version 1 capability manifest in
   stable order with deterministic cache validators. It omits fixture-instance
   inventory, volatile metadata, writes, persistence, and runtime introspection.
@@ -70,8 +78,8 @@ what it refuses, see [`VISION.md`](VISION.md).
   `{ "name": ..., "version": ..., "runtime": { "node": ... } }`. The `node`
   value is fixed for the process and varies by host.
 - The API exposes GET-only health, capability-discovery, item, item-batch,
-  item-vocabulary, item-summary, item-facet, item-count, and item-label reads.
-  It has no database, persistence, or write operation.
+  item-vocabulary, item-summary, item-facet, item-count, item-label, and
+  related-item reads. It has no database, persistence, or write operation.
 - `npm run build` checks source syntax; `npm test` verifies the HTTP contract.
 - Release automation is confined to
   `.github/workflows/release-version-dry-run.yml` and
